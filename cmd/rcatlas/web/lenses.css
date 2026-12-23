@@ -1,0 +1,132 @@
+/* The parts of the lens workspaces that theme.css does not have. */
+
+/* ------------------------------------------------------------- general -- */
+
+.workspace h3 { display: flex; align-items: baseline; gap: 12px; margin: 34px 0 10px; font: 400 23px/1.1 var(--display); }
+.workspace h3 a.ref { font: inherit; }
+.workspace h3 .count { font: 400 14px/1 var(--mono); color: var(--ink-3); }
+.workspace p { max-width: 72ch; margin: 8px 0; }
+.workspace .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 30px; margin: 0 0 20px; }
+.workspace .dial { flex-wrap: wrap; align-self: auto; }
+.workspace .total { margin: 0 auto 0 0; font-size: 17px; }
+.small { color: var(--ink-3); font-size: 14.5px; line-height: 1.4; }
+.place { color: var(--ink-3); font: 400 13px/1.4 var(--mono); }
+.is-gap { color: var(--ink-3); }
+a.ref.is-lit, .is-lit > td:first-child a.ref { text-decoration-color: var(--index); text-decoration-thickness: 2px; }
+.jumps { display: flex; gap: 20px; margin-top: 18px; }
+.jump, .sorter, .way { color: inherit; font: inherit; text-align: inherit; }
+.jump { text-decoration: underline; text-decoration-color: var(--etch); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.jump:hover, .way:hover { text-decoration: underline; text-decoration-color: var(--index); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.sorter:hover { color: var(--ink); }
+[aria-sort] .sorter { color: var(--ink); }
+[aria-sort="ascending"] .sorter::after { content: " +"; font-family: var(--mono); color: var(--index-ink); }
+[aria-sort="descending"] .sorter::after { content: " -"; font-family: var(--mono); color: var(--index-ink); }
+.layers { margin: 6px 0 14px; border-left: 1px solid var(--etch); }
+.layers > li { position: relative; padding: 3px 0 3px 18px; }
+.layers > li::before { content: ""; position: absolute; left: 0; top: 50%; width: 11px; height: 1px; background: var(--etch); }
+
+/* The subjects of a workspace stand beside the content of the chosen one. */
+.split { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 34px; align-items: start; }
+.subjects { position: sticky; top: 0; }
+.subjects > p { margin: 14px 0 3px; color: var(--ink-3); font: 400 17px/1.2 var(--display); }
+.subjects > p:first-child { margin-top: 0; }
+.subjects button { display: flex; width: 100%; min-height: 25px; align-items: baseline; gap: 8px; color: var(--ink-2); font: 400 13.5px/1.75 var(--mono); text-align: left; }
+.subjects button > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subjects .count { margin-left: auto; color: var(--ink-3); font-size: 13px; }
+.subjects button:hover, .subjects button.is-lit { color: var(--ink); }
+.subjects [aria-current] { color: var(--ink); box-shadow: 0 1.5px 0 var(--index); }
+.subject > h3:first-child { margin-top: 0; }
+
+/* ---------------------------------------------------------- boundaries -- */
+
+.workspace .boundary { margin-bottom: 44px; }
+.boundary a.ref { overflow-wrap: normal; text-decoration-color: transparent; }
+.boundary h2 a.ref { font: inherit; }
+.boundary-users a.ref { font: 400 25px/1 var(--display); }
+.boundary :is(li, .edge) { transition: opacity var(--quick); }
+.contract .terms { color: var(--ink-3); font: 400 13px/1.5 var(--mono); }
+.workspace dl.facts { max-width: 100%; }
+
+/* -------------------------------------------------------------- access -- */
+
+.exposure { width: auto; }
+.exposure :is(th, td) { padding-right: 26px; }
+.way { display: inline-flex; gap: 9px; }
+.way[aria-pressed="true"] { box-shadow: 0 2px 0 var(--index); }
+.way [data-way="change"] { color: var(--ink); font-weight: 700; }
+.way [data-way="read"] { color: var(--data); }
+.way [data-way="later"] { color: var(--async); }
+.detail { margin: 16px 0; }
+.path { margin: 4px 0 12px; }
+.path li { display: flex; align-items: center; gap: 10px; min-height: 26px; }
+.path .place { margin-left: 6px; }
+.workspace .rule-line { min-height: 2.9em; margin-bottom: 0; color: var(--ink-2); }
+
+.access a.ref { font: inherit; color: inherit; text-decoration-color: transparent; }
+.access.states { color: var(--ink-2); }
+.access.states td[data-access] { padding-right: 22px; font: 400 14.5px/1 var(--text); }
+.access td[data-access]:focus-visible { outline-offset: -2px; }
+
+/* -------------------------------------------------------- dependencies -- */
+
+.beside { display: flex; flex-wrap: wrap; gap: 24px 44px; align-items: start; }
+.beside .wide { max-width: 100%; overflow-x: auto; }
+.beside .detail { min-width: 260px; max-width: 440px; flex: 1; margin: 0; }
+.pair { font-size: 17px; }
+.workspace .matrix a.ref { font: inherit; }
+.matrix th.layer { padding: 0 18px 0 0; color: var(--ink-3); font: 400 14px/1 var(--mono); text-align: left; }
+.matrix thead th.layer { height: auto; font: 400 14.5px/1 var(--text); }
+.matrix tr.is-next > * { border-top: 1px solid var(--etch); }
+.matrix.is-dense :is(th, td) { height: 25px; min-width: 25px; font-size: 13px; }
+.matrix.is-dense tbody th { font: 400 13.5px/1 var(--mono); }
+.matrix.is-dense thead th { height: 158px; }
+.matrix.is-dense thead th > * { padding: 4px 0; font: 400 13.5px/1 var(--mono); }
+.matrix.is-dense td[data-n]::before { left: 3px; right: 3px; bottom: 2px; height: calc(1px + 2px * var(--weight, 0)); }
+
+/* --------------------------------------------------------- consistency -- */
+
+/* A solid mark is a permanent change. An open mark is an event that follows
+   it, and an activation starts a new line. */
+.chain { margin: 12px 0 0 7px; }
+.chain > li { position: relative; padding: 0 0 10px 20px; border-left: 1px solid var(--etch); --tone: var(--ink-2); }
+.chain > li:last-child { padding-bottom: 4px; border-left-color: transparent; }
+.chain > li::before { content: ""; position: absolute; left: -6px; top: 7px; width: 11px; height: 11px; background: var(--tone); }
+.chain > li:last-child::after { content: ""; position: absolute; left: -1px; top: 0; width: 1px; height: 8px; background: var(--etch); }
+.chain > li[data-type="commit"], .chain > li[data-type="create"] { --tone: var(--data); }
+.chain > li[data-type="publish"] { --tone: var(--async); }
+.chain > li:is([data-type="event"], [data-type="changes"], [data-type="activation"], [data-type="message"]) { --tone: var(--async); }
+.chain > li:is([data-type="event"], [data-type="changes"])::before { left: -5px; width: 9px; height: 9px; border: 1.5px solid var(--tone); background: var(--field); rotate: 45deg; }
+.chain > li[data-type="activation"]::before, .chain > li[data-type="message"]::before { left: 0; top: 12px; width: 12px; height: 2px; background: repeating-linear-gradient(90deg, var(--tone) 0 5px, transparent 5px 7px); }
+.chain > li.is-conditional { border-left-style: dashed; }
+.chain > li > p { display: flex; max-width: none; margin: 0; align-items: baseline; gap: 14px; line-height: 1.55; }
+.chain > li > p > span:first-child { flex: none; }
+.chain .aside { overflow: hidden; margin-left: auto; color: var(--ink-3); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.chain .chain { margin-top: 5px; }
+
+/* --------------------------------------------------------------- trace -- */
+
+.span[data-kind="changes"] { --tone: var(--async); background: repeating-linear-gradient(90deg, var(--tone) 0 9px, transparent 9px 12px, var(--tone) 12px 13.2px, transparent 13.2px 16.2px) 0 50% / 100% 1.4px no-repeat; }
+.subject .trace { --head: 220px; min-width: 0; margin-top: 18px; }
+.subject .trace > ol > li { height: 31px; cursor: default; }
+.subject .trace-label a.ref { text-decoration: none; }
+/* Two strokes across a line mark a call that leaves its process. */
+.span[data-crosses]::after { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 5px; border: solid var(--index-ink); border-width: 0 1.6px; transform: skewX(-20deg); }
+.workspace table.grid a.ref { overflow-wrap: normal; white-space: nowrap; }
+
+/* -------------------------------------------------------------- errors -- */
+
+.errors th[scope="rowgroup"] .small { margin-left: 16px; font-family: var(--text); }
+.errors tr.is-entry > td { padding-top: 14px; border-bottom: 0; }
+.errors tbody tr.is-entry { border-bottom: 0; }
+.errors .num { width: 64px; }
+.errors tr.is-open:hover { background: none; }
+
+/* ----------------------------------------------------------- placement -- */
+
+.workspace .placement { --head: 190px; margin-top: 10px; }
+.workspace .placement li { height: 31px; }
+.workspace .placement li > :first-child { overflow: hidden; font: 400 14px/1 var(--mono); }
+.workspace .placement header > :nth-child(2) > * { font: 400 13px/1.2 var(--mono); color: var(--ink-3); }
+.workspace .placement li > :last-child { font-size: 14.5px; }
+.workspace .placement .rail button::after { width: 13px; height: 10px; translate: -50% -60%; }
+.compare .num { width: 122px; }
