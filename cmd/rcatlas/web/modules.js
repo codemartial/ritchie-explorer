@@ -443,7 +443,7 @@ window.Atlas = window.Atlas || {};
       found.get(key).paths.push([first.id, last.id]);
     };
     for (const r of ix.model.routines) {
-      const from = ix.moduleOf(r.id) === module && r.kind !== "main" ? elementOf(r.id) : "";
+      const from = ix.moduleOf(r.id) === module ? elementOf(r.id) : "";
       if (!from) continue;
       for (const first of ix.out(r.id)) {
         const seen = new Set(), queue = [first];
@@ -490,11 +490,11 @@ window.Atlas = window.Atlas || {};
     const used = [...new Set(at.values())].sort((a, b) => a - b);
     for (const n of nodes) n.column = used.indexOf(at.get(n));
 
-    // A relation is implied when a longer way leads from its source to its target.
+    // A relation is implied when a longer way leads from its source to its target. `main` keeps a line to each element that it uses.
     const steps = new Map();
     for (const r of forward) if (!r.back) { if (!steps.has(r.from)) steps.set(r.from, new Set()); steps.get(r.from).add(r.to); }
     const leads = (from, to) => { const seen = new Set(), queue = [...(steps.get(from) || [])].filter((x) => x !== to); for (const x of queue) for (const y of gaps.direct && holder.get(x).kind === "view" ? [] : steps.get(x) || []) { if (y === to) return true; if (!seen.has(y)) { seen.add(y); queue.push(y); } } return false; };
-    for (const r of forward) r.implied = !r.back && r.kind !== "consume" && leads(r.from, r.to);
+    for (const r of forward) r.implied = !r.back && r.kind !== "consume" && holder.get(r.from).kind !== "main" && leads(r.from, r.to);
 
     // A line that passes a column takes a place in it.
     const columns = used.map(() => []), links = [];
@@ -575,7 +575,7 @@ window.Atlas = window.Atlas || {};
   // The number of uses in a label.
   const SHOWN = 3;
   // The reader's choices apply until the page is loaded again.
-  const session = { open: new Set(), plans: new Map() };
+  const choices = { open: new Set(), plans: new Map() };
 
   // The view of one module: the distances in its diagram, the length of a line to a satellite, and the largest scale.
   const ROOMY = { column: 88, row: 18, direct: true, lane: 10 }, TIE = 130, SCALE = 1.7;
@@ -651,11 +651,14 @@ window.Atlas = window.Atlas || {};
 
   // Returns the page of the map with its functions. `ctx.pick(id, event)` selects an element, and `ctx.open(id)` opens
   // one. The page shows all modules, or one module with the others as satellites when the state has a module in focus
-  // or the program has one module.
+  // or the program has one module. With `ctx.entry`, the view of the module that contains `main` shows it with a line to
+  // each element that it uses. `ctx.least` is the smallest scale, below which the page scrolls. `ctx.session` holds the
+  // choices of the reader when the page does not share them with the other maps.
   Atlas.modules = (ctx) => {
     const { ix, el } = ctx, all = Atlas.flows(ix), tone = new Map(ix.model.modules.map((m, i) => [m.id, TONES[i % TONES.length]]));
     const page = el("div", { class: "modules", tabindex: -1 }), board = el("div", { class: "board" });
     page.append(board);
+    const session = ctx.session || choices;
     let current = null, chosen = "", space = 0;
 
     const pick = (id, text, props = {}) => el("button", { type: "button", "data-id": id, onclick: (e) => ctx.pick(id, e), ...props }, code(el, text));
@@ -691,8 +694,10 @@ window.Atlas = window.Atlas || {};
     const types = (m) => [...new Set([...targets(m), ...ix.model.routines.filter((r) => r.kind === "struct" && ix.moduleOf(r.id) === m.id && works(r.id)).map((r) => r.id)].map((id) => typeOf(ix, id)))].filter(Boolean);
     // The elements of a module, and the relations between them.
     // `whole` adds the queries and the views that only the module itself uses.
-    const insideOf = (m, whole) => {
+    // `entry` adds `main` when the module has other elements.
+    const insideOf = (m, whole, entry) => {
       const units = (kind) => ix.unitsOf(m.id).filter((u) => u.kind === kind).map((u) => ({ id: u.id, kind, unit: u })), nodes = [...units("service"), ...types(m).map((id) => ({ id, kind: "type" })), ...(whole ? ix.model.routines.filter((r) => ["view", "query"].includes(r.kind) && ix.moduleOf(r.id) === m.id).map((r) => r.id) : views(m)).map((id) => ({ id, kind: "view" })), ...units("entity"), ...units("stream")];
+      if (entry && nodes.length && ix.moduleOf(ix.model.program.entry) === m.id) nodes.unshift({ id: ix.model.program.entry, kind: "main" });
       for (const n of nodes) if (n.kind === "stream") n.events = n.unit.events.map((e) => `${n.id}${e.label}`);
       const elementOf = elementsOf(ix, new Set(nodes.flatMap((n) => [n.id, ...(n.events || [])])));
       const rows = new Set();
@@ -703,7 +708,7 @@ window.Atlas = window.Atlas || {};
     // A module that holds nothing but `main` and has no arrow is not a part of the map.
     const linked = new Set(all.flatMap((f) => [f.from, f.to])), visible = ix.model.modules.filter((m) => ix.single || linked.has(m.id) || insides.get(m.id).nodes.length || !ix.unitsOf(m.id).some((u) => u.kind === "entry"));
     const focus = ix.modules.has(ctx.state.focus) ? ctx.state.focus : visible.length === 1 ? visible[0].id : "";
-    if (focus) insides.set(focus, insideOf(ix.modules.get(focus), true));
+    if (focus) insides.set(focus, insideOf(ix.modules.get(focus), true, ctx.entry));
     // Each arrow starts at the element that contains the use, or at the event that the program delivers,
     // and it ends at the element that owns the used routine. An arrow of several elements has no single end.
     for (const f of all) {
@@ -723,6 +728,7 @@ window.Atlas = window.Atlas || {};
     // The second line of an element in the view of one module.
     const facts = (n) => {
       const own = (kind, unit = n.id) => ix.model.routines.filter((r) => r.kind === kind && r.unit === unit), open = (labels) => labels.filter((x) => !x.startsWith("_"));
+      if (n.kind === "main") return "entry point";
       if (n.kind === "service") {
         const calls = endpoints(n.id).length, events = consumers(n.id).length;
         return [calls && Atlas.plural(calls, "endpoint"), events && Atlas.plural(events, "consumer")].filter(Boolean).join(" \u00b7 ");
@@ -919,7 +925,7 @@ window.Atlas = window.Atlas || {};
     };
     const fit = () => {
       if (!current) return;
-      const w = page.clientWidth - space, h = page.clientHeight, k = Math.min(focus ? SCALE : 1.1, w / current.width, h / current.height);
+      const w = page.clientWidth - space, h = page.clientHeight, k = Math.max(ctx.least || 0, Math.min(focus ? SCALE : 1.1, w / current.width, h / current.height));
       camera = { x: Math.max(0, (w - current.width * k) / 2), y: Math.max(0, (h - current.height * k) / 2), k };
       board.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${k})`;
       page.style.setProperty("--space", `${space}px`);
@@ -1067,5 +1073,5 @@ window.Atlas = window.Atlas || {};
     return view;
   };
 
-  Atlas.forms.push({ id: "modules", label: "Modules", levels: ["units"], whole: true, focuses: true, page: Atlas.modules });
+  (Atlas.forms = Atlas.forms || []).push({ id: "modules", label: "Modules", levels: ["units"], whole: true, focuses: true, page: Atlas.modules });
 })();

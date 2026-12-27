@@ -122,6 +122,7 @@
 
 /* The view of one module. A colour stands for a kind of element, and a line has the colour of
    the kind that it leads to. */
+.modules [data-sort="main"] { --tone: var(--slate); }
 .modules [data-sort="service"] { --tone: var(--mint); }
 .modules [data-sort="view"] { --tone: var(--rose); }
 .modules [data-sort="entity"] { --tone: var(--amber); }

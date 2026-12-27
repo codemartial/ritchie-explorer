@@ -368,6 +368,41 @@ classic scripts in this order, and each one adds to the global `Atlas`:
 | `call.js` | `Atlas.call`, the line that calls one entry with inputs and selects the outcome of a branch |
 | `app.js` | state, history, search, keyboard, and the frame of the page |
 
+The website does not load `embed.js` and `embed.css`, which serve other pages.
+
+### Embedded map
+
+`Atlas.embed(host, model, options)` draws the map of the modules inside an
+element of another page. It needs `embed.css`, `modules.css`, `index.js`,
+`modules.js`, and `embed.js`, in this order. The host needs a width and a
+height. The model is the output of `rcmodel` or of `rcatlas --json`.
+
+| Option | Default | Effect |
+|---|---|---|
+| `entry` | `false` | shows `main` in the view of its module, with a line to each element that it uses directly or through local functions |
+| `least` | `0.7` | the smallest scale, below which the map scrolls inside the host |
+
+`main` has a line even to an element that a longer way reaches as well. A module
+that holds nothing but `main` and local functions stays empty. The map of
+several modules has no `main`.
+
+The result has `element`, `empty`, `fit()`, and `remove()`. `fit()` applies a new
+size of the host. A host without a size, such as one in a hidden tab, gets its
+map at the first call of `fit()` that finds a size.
+
+The map adds no listener outside the host and does not use the address or the
+storage of the page. `embed.css` sets the custom properties of `theme.css` that
+`modules.css` reads on `.atlas-embed`, and a test compares their values. These
+properties are `--text`, `--mono`, `--ink`, `--ink-2`, `--ink-3`, `--index`,
+`--index-ink`, `--async`, `--rule`, `--cast`, `--quick`, and `--slide`. The
+colours follow the `color-scheme` that the page sets. The page supplies the fonts
+that `--text` and `--mono` name.
+
+`Outline` in `internal/atlas/outline.go` defines the output of `rcmodel`. It has
+the names of the model and leaves out each empty value, and `Atlas.index`
+restores these values. A field that `modules.js` starts to read must be in
+`Outline` as well.
+
 ### Index
 
 ```js

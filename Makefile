@@ -15,10 +15,10 @@ export GOWORK := $(CURDIR)/go.work
 .PHONY: build install test serve go.work
 
 build: go.work
-	$(GO) build -o bin/rcatlas ./cmd/rcatlas
+	$(GO) build -o bin/ ./cmd/rcatlas ./cmd/rcmodel
 
 install: go.work
-	$(GO) install ./cmd/rcatlas
+	$(GO) install ./cmd/rcatlas ./cmd/rcmodel
 
 test: go.work
 	$(GO) vet ./...
@@ -30,4 +30,4 @@ serve: build
 go.work:
 	@test -f "$$RITCHIE_ROOT/src/go.mod" || { echo "RITCHIE_ROOT holds no compiler source: $$RITCHIE_ROOT/src/go.mod does not exist" >&2; exit 1; }
 	@rm -f go.work
-	@GOWORK= $(GO) work init . "$$RITCHIE_ROOT/src"
+	@$(GO) work init . "$$RITCHIE_ROOT/src"

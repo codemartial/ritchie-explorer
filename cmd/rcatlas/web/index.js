@@ -34,6 +34,19 @@ window.Atlas = window.Atlas || {};
   };
   const plural = (n, word) => `${n} ${n === 1 ? word : /y$/.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`}`;
 
+  // Returns a new element. An attribute with a function is a listener, and an attribute without a value is left out.
+  Atlas.el = (tag, attrs, ...children) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (typeof v === "function") e.addEventListener(k.replace(/^on/, "").toLowerCase(), v);
+      else e.setAttribute(k, v === true ? "" : v);
+    }
+    const put = (c) => { if (Array.isArray(c)) c.forEach(put); else if (c != null && c !== false) e.append(c); };
+    children.forEach(put);
+    return e;
+  };
+
   Atlas.PROGRAM = PROGRAM;
   Atlas.plural = plural;
   Atlas.stripSigil = (label) => String(label).replace(/^(?:[$@%]|<~|\(\))(?=\w)/, "").replace(/~>$/, "");
@@ -52,6 +65,10 @@ window.Atlas = window.Atlas || {};
     for (const key of ["modules", "units", "routines", "edges", "routes", "errors", "settings", "files", "measurements", "profiles", "declarations", "references"]) {
       model[key] = list(model[key]);
     }
+    // The model of rcmodel leaves out each empty value. The routines are in source order, so their positions replace the spans.
+    for (const u of model.units) for (const key of ["fields", "events"]) u[key] = list(u[key]);
+    model.routines.forEach((r, i) => { r.params = list(r.params); r.span = r.span || { start: i }; });
+    for (const e of model.edges) e.event = e.event || "";
     if (!model.profiles.length) model.profiles.push(monolith(model));
     const byId = (items) => new Map(items.map((x) => [x.id, x]));
     const ix = {

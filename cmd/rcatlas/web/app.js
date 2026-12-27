@@ -8,17 +8,7 @@ window.Atlas = window.Atlas || {};
   const WORDS = { call: "call", message: "message", publish: "publication", consume: "consumption", store: "create or lookup", query: "query", read: "read of a view", changes: "change stream" };
   const UNIT = { entry: "entry", service: "service", entity: "entity", stream: "event stream", changes: "change stream", queries: "queries", functions: "local functions" };
 
-  const el = (tag, attrs, ...children) => {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs || {})) {
-      if (v == null || v === false) continue;
-      if (typeof v === "function") e.addEventListener(k.replace(/^on/, "").toLowerCase(), v);
-      else e.setAttribute(k, v === true ? "" : v);
-    }
-    const put = (c) => { if (Array.isArray(c)) c.forEach(put); else if (c != null && c !== false) e.append(c); };
-    children.forEach(put);
-    return e;
-  };
+  const { el } = Atlas;
   const store = Atlas.store;
   const attempt = (what, run, fallback) => {
     try { return run(); } catch (error) {

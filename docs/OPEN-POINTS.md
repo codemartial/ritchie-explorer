@@ -34,6 +34,8 @@
 
 ## Checks
 
+- `Atlas.embed` was checked in Chrome with the style sheet of ritchie.dev. These
+  checks are not part of the tests, except for the custom properties.
 - The Go tests cover the model, the assembly of the pages, and the server. The
   scripts of the page have no automated tests.
 - The stepper was run through every entry of greetings and orderflow. Other

@@ -28,9 +28,9 @@ contain `driver.Load`. The built command does not need the checkout.
 
 ```sh
 export RITCHIE_ROOT=/path/to/Ritchie
-make build      # write bin/rcatlas
+make build      # write bin/rcatlas and bin/rcmodel
 make test       # run vet and the tests
-make install    # install rcatlas with go install
+make install    # install both commands with go install
 ```
 
 Each of these targets writes `go.work`, which directs the Go command and the
@@ -59,11 +59,40 @@ rcatlas --html=orderflow.html orderflow.ritchie.toml    # one self-contained pag
 rcatlas --json orderflow.ritchie.toml                   # the model
 ```
 
+## Embed the map in another page
+
+`rcmodel` writes the part of a model that the map of the modules reads. It links
+neither the web server nor the pages, and it reads the source on standard input
+or from a file:
+
+```sh
+rcmodel < hello.ri > hello.json
+```
+
+`Atlas.embed` draws that model inside an element of any page. The page needs
+five files of `cmd/rcatlas/web/`, in this order and after its own style sheets:
+
+```html
+<link rel="stylesheet" href="embed.css">
+<link rel="stylesheet" href="modules.css">
+<script src="index.js"></script>
+<script src="modules.js"></script>
+<script src="embed.js"></script>
+<script>
+  const map = Atlas.embed(document.querySelector("#map"), model, { entry: true });
+  addEventListener("resize", map.fit);
+</script>
+```
+
+[docs/DESIGN.md](docs/DESIGN.md#embedded-map) states the options and the
+custom properties.
+
 ## Contents
 
 | Path | Content |
 |---|---|
 | `cmd/rcatlas/` | the command, the web server, and the pages in `web/` |
+| `cmd/rcmodel/` | the command that writes the model for an embedded map |
 | `internal/atlas/` | the model of a program and its extraction from the compiler |
 | `docs/DESIGN.md` | the levels, the profiles, the model, and the scripts of the page |
 | `docs/LAYOUT.md` | the order of the rows and the positions of the steps |
