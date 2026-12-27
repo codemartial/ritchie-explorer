@@ -949,7 +949,9 @@
   };
   Atlas.loom.view = () => shown;
   Atlas.loom.session = session;
-  Atlas.forms.unshift({
+  // The loom is off. A page offers it when this constant is true.
+  const OFFERED = false;
+  if (OFFERED) Atlas.forms.unshift({
     id: "loom", label: "Loom", levels: ["units"], whole: true, html: true,
     requests: (ix) => program(ix, FULL).entries.map((e) => ({ id: e.id, label: e.kind === "main" ? "main()" : ix.titleOf(e.id) })),
     legend: (ix, el) => (shown ? shown.signs() : []).map((kind) => el("span", {}, sign(el, kind), WORD[kind])),

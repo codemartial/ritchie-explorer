@@ -21,10 +21,11 @@
   close to each other.
 - After the reader forces `Duplicate!` in greetings without an earlier call, the
   response has a `?` in place of the user, because no instance is stored.
-- The down arrow after the selection of a module leads to `main()`.
 
 ## Decisions
 
+- The loom is off, by the constant `OFFERED` in `cmd/rcatlas/web/loom.js`. The
+  next steps and the known faults above apply to the loom.
 - The loom can place branches on planes in depth. The field `session.deep` in
   `cmd/rcatlas/web/loom.js` enables this, and it is off. The two-dimensional
   drawing is the current direction.
@@ -33,8 +34,10 @@
 
 ## Checks
 
-- The Go tests cover the model, the assembly of the page, and the server. The
+- The Go tests cover the model, the assembly of the pages, and the server. The
   scripts of the page have no automated tests.
 - The stepper was run through every entry of greetings and orderflow. Other
   programs and the planned profiles have not been checked with it.
+- The uses in the map of the modules were compared with a second derivation for
+  laboratory and orderflow. The comparison is not part of the tests.
 - The citations in `LAYOUT.md` have not been verified.

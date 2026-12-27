@@ -1,5 +1,5 @@
-// Command rcatlas shows the design and topology of a Ritchie program in a page that
-// descends from the whole system to one method body.
+// Command rcatlas serves a website that shows the design and topology of Ritchie programs,
+// from the whole system to one method body.
 package main
 
 import (
@@ -23,22 +23,31 @@ const (
 	jsonOption   = "--json"
 	htmlOption   = "--html="
 	listenOption = "--listen="
-	noOpenOption = "--no-open"
+	openOption   = "--open"
 )
 
-const usage = `usage: rcatlas [options] [input]
+const usage = `usage: rcatlas [options] [input]...
+
+Serves a website that shows Ritchie programs.
 
 Input:
-  (none)                     the project of the nearest enclosing directory that holds exactly one *.ritchie.toml file
+  (none)                     every program below the current directory
+  <directory>                every program below that directory
   <project>.ritchie.toml     that project
   <source.ri>...             an ad-hoc source set of one anonymous module
 
+A directory contributes each project file, and each source file outside the
+directories of these projects as a program of its own.
+
 Options:
-  --listen=HOST:PORT         serve the page on HOST:PORT, 127.0.0.1:7826 by default, or a free port when that port is in use
-  --no-open                  do not open the page in the browser
-  --html=FILE                write one self-contained page to FILE and exit
-  --json                     write the model of the program to standard output and exit
+  --listen=HOST:PORT         serve on HOST:PORT, 127.0.0.1:7826 by default; --listen=:7826 serves every network interface
+  --open                     open the website in the browser
+  --html=FILE                write one program as a self-contained page to FILE and exit
+  --json                     write the model of one program to standard output and exit
   -h, --help                 print this usage text and exit
+
+With --html and --json, the input is one program, and the project of the nearest
+enclosing directory is the default.
 `
 
 // request is a parsed command line.
@@ -55,15 +64,15 @@ func main() { os.Exit(run(os.Args[1:], driver.OSHost(command, os.Stdout, os.Stde
 
 // parse reads the options and the inputs of a command line in any order.
 func parse(args []string) (request, error) {
-	r := request{open: true}
+	r := request{listen: defaultAddress}
 	for _, a := range args {
 		switch {
 		case a == helpOption || a == "-h":
 			r.help = true
 		case a == jsonOption:
 			r.json = true
-		case a == noOpenOption:
-			r.open = false
+		case a == openOption:
+			r.open = true
 		case strings.HasPrefix(a, htmlOption) && a != htmlOption:
 			r.html = strings.TrimPrefix(a, htmlOption)
 		case strings.HasPrefix(a, listenOption) && a != listenOption:
@@ -138,25 +147,33 @@ func inspect(inputs []string, h driver.Host) (*atlas.Model, []diagnostics.Record
 }
 
 // shortenPaths states each path relative to the deepest directory that holds every file,
-// so that an exported page does not contain the directories of its author.
+// so that a page does not contain the directories of its author.
 func shortenPaths(files []atlas.File) {
-	if len(files) == 0 {
+	paths := make([]*string, len(files))
+	for i := range files {
+		paths[i] = &files[i].Path
+	}
+	shorten(paths)
+}
+
+// shorten states each path relative to the deepest directory that holds all of them.
+func shorten(paths []*string) {
+	if len(paths) == 0 {
 		return
 	}
-	paths := make([]string, len(files))
-	for i, f := range files {
-		paths[i] = filepath.ToSlash(filepath.Clean(f.Path))
-	}
-	dir := path.Dir(paths[0])
 	for _, p := range paths {
-		for dir != "." && dir != "/" && !strings.HasPrefix(p, dir+"/") {
+		*p = filepath.ToSlash(filepath.Clean(*p))
+	}
+	dir := path.Dir(*paths[0])
+	for _, p := range paths {
+		for dir != "." && dir != "/" && !strings.HasPrefix(*p, dir+"/") {
 			dir = path.Dir(dir)
 		}
 	}
 	if dir == "." {
 		dir = ""
 	}
-	for i, p := range paths {
-		files[i].Path = strings.TrimPrefix(strings.TrimPrefix(p, dir), "/")
+	for _, p := range paths {
+		*p = strings.TrimPrefix(strings.TrimPrefix(*p, dir), "/")
 	}
 }

@@ -1,4 +1,6 @@
 .DS_Store
 *~
-/rcatlas
 .claude
+/bin/
+/go.work
+/go.work.sum

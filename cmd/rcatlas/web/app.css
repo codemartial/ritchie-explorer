@@ -16,6 +16,8 @@ svg.map.is-away { pointer-events: none; }
 .map .node .link-note, .map .hop { pointer-events: none; }
 .group { cursor: pointer; }
 
+.whole-key { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; }
+
 /* The trail and its menus. */
 .trail li { position: relative; }
 .trail li:last-child { min-width: 0; }
@@ -79,7 +81,8 @@ svg.map.is-away { pointer-events: none; }
 .call .count { min-width: 6ch; color: var(--ink-2); font: 400 14px/1 var(--mono); }
 .frame.is-reduced:has(.call:not([hidden])) .pane { bottom: 104px; }
 .is-reduced .pane { position: absolute; z-index: 4; inset: 64px 0 0 auto; width: var(--pane, 392px); }
-.profile-dial > * { font-size: 17px; }
+.view-dial > * { font-size: 17px; }
+.dial[hidden] { display: none; }
 .notice { z-index: 2; grid-area: stage; align-self: end; justify-self: center; margin: 0 0 18px; padding: 7px 16px; border-radius: 3px; background: var(--slot); color: var(--slot-ink); font: 400 14px/1.4 var(--mono); }
 .tip { position: absolute; z-index: 5; max-width: min(620px, 90%); padding: 8px 13px 9px; border-radius: 3px; pointer-events: none; background: linear-gradient(200deg, var(--glass), var(--glass-low)); box-shadow: inset -1px 1px 0 var(--glass-lit), inset 1px -1px 0 var(--glass-dim), -8px 12px 26px -10px var(--cast); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 .tip p { margin: 0; overflow: hidden; color: var(--ink); font: 400 15px/1.45 var(--text); text-overflow: ellipsis; }
@@ -150,3 +153,9 @@ a.body-end:hover .label, .body-callees .is-lit .label { text-decoration: underli
   .profiles { flex-direction: row; margin: 0 12px; }
   .profiles button small { display: none; }
 }
+
+/* The link from a program to the list of programs. */
+.trail:has(.home) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: baseline; }
+.trail .home { font: 400 19px/1 var(--display); color: var(--ink-3); white-space: nowrap; }
+.trail .home:hover { color: var(--ink); }
+.trail .home + ol::before { content: "/"; margin: 0 10px; font-family: var(--mono); font-size: 15px; color: var(--ink-3); opacity: 0.7; }

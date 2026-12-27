@@ -19,10 +19,7 @@ window.Atlas = window.Atlas || {};
     children.forEach(put);
     return e;
   };
-  const store = {
-    get: (key) => { try { return localStorage.getItem(`rcatlas.${key}`); } catch { return null; } },
-    set: (key, value) => { try { localStorage.setItem(`rcatlas.${key}`, value); } catch { /* the page works without storage */ } },
-  };
+  const store = Atlas.store;
   const attempt = (what, run, fallback) => {
     try { return run(); } catch (error) {
       console.error(`${what} failed: ${error && error.stack || error}`);
@@ -31,26 +28,8 @@ window.Atlas = window.Atlas || {};
   };
   const announce = (text) => { $(".visually-hidden[role=status]").textContent = text; };
 
-  // The theme applies to every page, a rejected program included.
-  const themes = ["system", "light", "dark"];
-  const applyTheme = (theme) => {
-    if (theme === "system") delete document.body.dataset.theme;
-    else document.body.dataset.theme = theme;
-    const key = $(".theme-key");
-    key.title = `Theme: ${theme}`;
-    key.setAttribute("aria-label", `Theme: ${theme}`);
-  };
-  let theme = themes.includes(store.get("theme")) ? store.get("theme") : "system";
-  $(".theme-key").addEventListener("click", () => {
-    theme = themes[(themes.indexOf(theme) + 1) % themes.length];
-    store.set("theme", theme);
-    applyTheme(theme);
-    restyle();
-    announce(`Theme: ${theme}`);
-  });
-  applyTheme(theme);
   let restyle = () => {};
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => restyle());
+  Atlas.theme((theme) => { restyle(); if (theme) announce(`Theme: ${theme}`); });
 
   // A hidden page receives no frames, so it shows each end state at once.
   const seen = () => document.body.classList.toggle("is-unseen", document.hidden);
@@ -74,6 +53,9 @@ window.Atlas = window.Atlas || {};
   if (model.diagnostics) return refuse("The compiler rejects this program", model.diagnostics);
 
   const ix = Atlas.index(model), analysis = Atlas.analysis || {};
+  // A program with several modules opens with their map. A program with one module opens with another view of the whole program when there is one.
+  const map = Atlas.forms.findIndex((f) => f.id === "modules");
+  if (map >= 0) { const [form] = Atlas.forms.splice(map, 1); if (ix.single && Atlas.forms.some((f) => f.whole)) Atlas.forms.push(form); else Atlas.forms.unshift(form); }
   Atlas.source = (span) => Atlas.sourceOf(ix, span, el);
 
   const structure = {
@@ -107,12 +89,15 @@ window.Atlas = window.Atlas || {};
     if (state.selection === id) a.classList.add("is-selected");
     a.addEventListener("click", (e) => {
       e.preventDefault();
-      if (!known) return;
-      if (state.selection === id) return open(id);
-      again = { id, at: e.timeStamp, x: e.clientX, y: e.clientY };
-      select(id);
+      if (known) pick(id, e);
     });
     return a;
+  };
+  // Selects an element, or opens it when it is the selection.
+  const pick = (id, e) => {
+    if (state.selection === id) return open(id);
+    again = { id, at: e.timeStamp, x: e.clientX, y: e.clientY };
+    select(id);
   };
   // The pane changes with the first click of a double click, so the second
   // click opens the element that the first one selected.
@@ -131,6 +116,7 @@ window.Atlas = window.Atlas || {};
     get profile() { return ix.profiles.get(state.profile); },
     select: (id) => select(id),
     open: (id) => open(id),
+    pick: (id, e) => pick(id, e),
     go: (patch) => go(patch),
   };
 
@@ -157,7 +143,8 @@ window.Atlas = window.Atlas || {};
     const form = Atlas.forms.find((f) => f.id === s.form) || Atlas.forms[0];
     next.form = form.id;
     if (!requestsOf(form).some((r) => r.id === next.request)) next.request = "";
-    if (!ix.profiles.has(next.profile)) next.profile = model.profiles[0].id;
+    // The page without the lenses shows the first profile only.
+    if (!full || !ix.profiles.has(next.profile)) next.profile = model.profiles[0].id;
     if (ix.single || !["container", "module"].includes(next.grouping)) next.grouping = ix.single ? "container" : groupingOf(next.lens);
     if (!NAMES.includes(next.level)) next.level = division(next.grouping);
     const known = ix.kindOf(next.selection);
@@ -186,20 +173,21 @@ window.Atlas = window.Atlas || {};
       if (next.level !== "context") next.level = division(next.grouping);
     }
     if (next.workspace !== "map" && (!full || !list(lensOf(next.lens).workspaces).some((w) => w.id === next.workspace))) next.workspace = "map";
-    if (form.whole && next.level !== "body") Object.assign(next, { level: "units", focus: PROGRAM });
+    // A form of the whole program can also show one of its modules.
+    if (form.whole && next.level !== "body") Object.assign(next, { level: "units", focus: form.focuses && !ix.single && ix.modules.has(next.focus) ? next.focus : PROGRAM });
     next.impact = !!next.impact;
     return next;
   };
 
   const encode = (id) => encodeURIComponent(id).replace(/%(3A|40|24|2F|7E|3E|7C)/g, (m) => decodeURIComponent(m));
   const address = (s) => {
-    const parts = full ? [`lens=${s.lens}`, `profile=${s.profile}`, `group=${s.grouping}`] : [`profile=${s.profile}`];
+    const parts = full ? [`lens=${s.lens}`, `profile=${s.profile}`, `group=${s.grouping}`] : [];
     if (s.form && s.form !== Atlas.forms[0].id) parts.push(`form=${encode(s.form)}`);
     if (s.request) parts.push(`request=${encode(s.request)}`);
     if (s.workspace !== "map") parts.push(`view=${encode(s.workspace)}`);
     if (s.selection) parts.push(`sel=${encode(s.selection)}`);
     if (s.impact) parts.push("impact=1");
-    return `#/${s.level}${s.focus === PROGRAM ? "" : `/${encode(s.focus)}`}?${parts.join("&")}`;
+    return `#/${s.level}${s.focus === PROGRAM ? "" : `/${encode(s.focus)}`}${parts.length ? `?${parts.join("&")}` : ""}`;
   };
   const parse = (hash) => {
     const m = /^#\/([a-z]+)(?:\/([^?]*))?(?:\?(.*))?$/.exec(hash || "");
@@ -253,6 +241,9 @@ window.Atlas = window.Atlas || {};
   const inside = (id) => {
     const map = { workspace: "map", selection: "", impact: false };
     // A form that shows the whole program opens bodies and selects the rest.
+    const focuses = !ix.single && Atlas.forms.some((f) => f.id === state.form && f.focuses);
+    if (focuses && ix.modules.has(id)) return { ...map, level: "units", focus: id };
+    if (focuses && state.level === "units" && state.focus !== PROGRAM && !ix.routines.has(id) && ix.moduleOf(id)) return { ...map, level: "units", focus: ix.moduleOf(id), selection: id };
     if (isWhole()) return ix.routines.has(id) ? { ...map, level: "body", focus: id } : id === PROGRAM ? { ...map, level: "units", focus: PROGRAM, request: "" } : ix.kindOf(id) ? { ...map, level: "units", focus: PROGRAM, selection: id } : "This element has no inside.";
     switch (ix.kindOf(id)) {
       case "program": return state.level === "context" ? { ...map, level: division(state.grouping), focus: PROGRAM } : { ...map, level: "context", focus: PROGRAM };
@@ -287,7 +278,10 @@ window.Atlas = window.Atlas || {};
   const up = () => {
     const map = { workspace: "map", impact: false };
     if (state.level === "context") return false;
-    if (isWhole()) return state.level === "body" ? go({ ...map, level: "units", focus: PROGRAM, selection: state.focus }) : !!state.request && go({ request: "" });
+    if (isWhole()) {
+      if (state.level === "body") return go({ ...map, level: "units", focus: ix.moduleOf(state.focus) || PROGRAM, selection: state.focus });
+      return state.focus !== PROGRAM ? go({ ...map, focus: PROGRAM, selection: "" }) : !!state.request && go({ request: "" });
+    }
     if (state.level === "body") return go({ ...map, level: "routines", focus: ix.routines.get(state.focus).unit, selection: state.focus });
     if (state.level === "routines") {
       const parent = ix.parentOf(state.focus, state), holder = ix.containerOf(state.focus, state.profile);
@@ -363,7 +357,8 @@ window.Atlas = window.Atlas || {};
 
   // The placements are kept, so that a scene looks the same when it returns.
   const plans = new Map();
-  let body = null, showing = null;
+  let body = null, showing = null, board = null;
+  const paneWidth = () => parseInt(root.style.getPropertyValue("--pane"), 10) || 392;
   const render = (before) => {
     const s = state, moved = !before || !same(before, s, DRAWN), planned = ctx.profile.available === false;
     if (full) document.body.dataset.lens = s.lens;
@@ -372,7 +367,8 @@ window.Atlas = window.Atlas || {};
     closeMenu();
     if (moved) show(before);
     else if (showing) fillWorkspace();
-    if (canvas.scene) canvas.state(s.selection, impactOf(canvas.scene), full || !s.selection ? 0 : parseInt(root.style.getPropertyValue("--pane"), 10) || 392);
+    if (canvas.scene) canvas.state(s.selection, impactOf(canvas.scene), full || !s.selection ? 0 : paneWidth());
+    if (board && !moved) board.select(s.selection, paneWidth());
     frame();
     inspect();
     readout("");
@@ -384,14 +380,18 @@ window.Atlas = window.Atlas || {};
 
   const show = (before) => {
     const s = state, from = before ? position(before.level) : -1, to = position(s.level);
-    const pages = s.workspace !== "map" || (before && before.workspace !== "map"), way = !before || pages ? "same" : to > from ? "in" : to < from ? "out" : "same";
+    const pages = s.workspace !== "map" || (before && before.workspace !== "map"), turned = before && before.level === s.level && before.focus !== s.focus && !!formOf(s).page, way = !before || pages ? "same" : to > from || (turned && before.focus === PROGRAM) ? "in" : to < from || (turned && s.focus === PROGRAM) ? "out" : "same";
     let pivot = "";
     if (way === "in" && canvas.scene) {
       const cluster = canvas.clusters().map((c) => c.id).find((c) => c === s.focus || c === ix.moduleOf(s.focus) || c === ix.containerOf(s.focus, s.profile));
       pivot = [s.focus, shown(canvas.scene, s.focus), cluster || ""];
     }
+    // A view of the modules zooms into the module that opens, and out of the module that closes.
+    const left = turned && way !== "none" && board && board.from ? board : null;
+    if (board && board.land) board.land();
     if (body) body.stop();
-    body = showing = null;
+    body = showing = board = null;
+    for (const button of document.querySelectorAll(".whole-key, .redraw-key, .export-key")) button.hidden = true;
     if (s.workspace !== "map") {
       const workspace = list(lensOf(s.lens).workspaces).find((w) => w.id === s.workspace);
       showing = { workspace, host: el("div", { class: "workspace", tabindex: -1, "data-workspace": workspace.id }) };
@@ -404,7 +404,18 @@ window.Atlas = window.Atlas || {};
       canvas.page(body.page, { way: before && before.level === "body" && before.focus === s.focus && before.workspace === "map" ? "none" : way, pivot });
       return body.arrange();
     }
-    const scene = sceneOf(s), form = formOf(s);
+    const form = formOf(s);
+    if (form.page) {
+      board = form.page(ctx);
+      board.select(s.selection, paneWidth());
+      canvas.page(board.page, { way: before && !left ? way : "none", pivot });
+      for (const button of document.querySelectorAll(".redraw-key, .export-key")) button.hidden = !board.picture || (!!board.focus && button.classList.contains("redraw-key"));
+      if ($(".whole-key")) $(".whole-key").hidden = !board.focus || s.focus === PROGRAM;
+      board.draw();
+      if (left && board.from) board.from(left, s.focus === PROGRAM ? before.focus : s.focus);
+      return;
+    }
+    const scene = sceneOf(s);
     if (way === "out") {
       const left = before.focus === PROGRAM ? (s.level === "context" ? PROGRAM : "") : before.focus;
       pivot = [left, shown(scene, left)];
@@ -537,7 +548,7 @@ window.Atlas = window.Atlas || {};
   document.addEventListener("pointerdown", (e) => { if (menu && !menu.host.contains(e.target) && !menu.key.contains(e.target)) closeMenu(); });
 
   // The line below the picture calls one entry of the program with inputs.
-  const caller = Atlas.call($(".call"), ix, (id) => { if (requestsOf(formOf({ ...state, level: "units" })).length > 1) go({ level: "units", focus: PROGRAM, selection: "", workspace: "map", impact: false, request: id }); });
+  const caller = Atlas.call(Atlas.forms.some((f) => f.id === "loom") ? $(".call") : null, ix, (id) => { if (requestsOf(formOf({ ...state, level: "units" })).length > 1) go({ level: "units", focus: PROGRAM, selection: "", workspace: "map", impact: false, request: id }); });
 
   // The path of a form that shows the whole program: the program, the request
   // that the form shows, and the routine whose body is open.
@@ -546,15 +557,19 @@ window.Atlas = window.Atlas || {};
     const crumb = (label, patch) => patch ? el("a", { href: address(settled({ ...state, ...patch })), onclick: (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); go(patch); } }, label) : el("span", { "aria-current": "page" }, label);
     const home = { level: "units", focus: PROGRAM, selection: "", workspace: "map", impact: false };
     const choose = items.length ? el("button", { type: "button", class: "crumb-more", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": "Requests", title: "Requests", onclick: (e) => openMenu(e.currentTarget, ["", ...items.map((r) => r.id)], state.request, (id) => go({ ...home, request: id }), (id) => id ? items.find((r) => r.id === id).label : "whole program") }) : null;
+    // The module of the page, with the way to the other modules.
+    const module = ix.single || !Atlas.forms.some((f) => f.id === state.form && f.focuses) ? "" : isBody ? ix.moduleOf(state.focus) : state.focus === PROGRAM ? "" : state.focus;
+    const modules = module ? el("button", { type: "button", class: "crumb-more", "aria-haspopup": "menu", "aria-expanded": "false", "aria-label": "Other modules", title: "Other modules", onclick: (e) => openMenu(e.currentTarget, model.modules.map((m) => m.id), module, (id) => go({ ...home, focus: id })) }) : null;
     return [
-      el("li", {}, crumb(model.program.name || "program", isBody || at ? { ...home, request: "" } : null), at ? null : choose),
+      el("li", {}, crumb(model.program.name || "program", isBody || at || module ? { ...home, request: "" } : null), at ? null : choose),
+      module ? el("li", {}, crumb(ix.labelOf(module), isBody ? { ...home, focus: module } : null), modules) : null,
       at ? el("li", {}, crumb(at.label, isBody ? { ...home, request: at.id } : null), choose) : null,
       isBody ? el("li", {}, crumb(ix.titleOf(state.focus))) : null,
     ].filter(Boolean);
   };
   const crumbs = () => {
     if (isWhole()) {
-      caller.show(state.level !== "body");
+      caller.show(state.level !== "body" && state.form === "loom");
       return $(".trail ol").replaceChildren(...wholePath());
     }
     const path = Atlas.path(ix, state.level, state.focus, state), whole = state.focus === PROGRAM && state.level !== "context", last = path.length - (whole ? 0 : 1);
@@ -586,18 +601,21 @@ window.Atlas = window.Atlas || {};
     crumbs();
     dial($(".lenses"), lenses.map((l) => ({ id: l.id, label: l.label, title: l.question })), state.lens, (id) => go({ lens: id }));
     dial($(".workspaces"), [{ id: "map", label: state.level === "body" ? "Body" : "Map" }, ...list(lens.workspaces)], state.workspace, (id) => go({ workspace: id }), "tab");
-    dial($(".profiles, .profile-dial"), model.profiles.map((p) => ({ id: p.id, label: p.label, planned: full && p.available === false, title: p.summary })), state.profile, (id) => go({ profile: id }));
+    dial($(".profiles"), model.profiles.map((p) => ({ id: p.id, label: p.label, planned: p.available === false, title: p.summary })), state.profile, (id) => go({ profile: id }));
     dial($(".grouping"), [
       { id: "container", label: "Containers", title: "Divide the units by the containers of the profile" },
       { id: "module", label: "Modules", title: ix.single ? "The program has one module." : "Divide the units by module", disabled: ix.single },
     ], state.grouping, (id) => go({ grouping: id }));
     if (full) $(".grouping").hidden = !onMap || position(state.level) > 2 || state.level === "context";
     dial($(".forms"), forms.map((f) => ({ id: f.id, label: f.label })), (formOf(state) || {}).id, (id) => go({ form: id }));
+    const views = full ? [] : Atlas.forms.filter((f) => f.whole);
+    dial($(".view-dial"), views.map((f) => ({ id: f.id, label: f.label })), state.form, (id) => go({ form: id, level: "units", focus: PROGRAM, selection: "", request: "" }));
+    if ($(".view-dial")) $(".view-dial").hidden = views.length < 2;
     if ($(".forms")) $(".forms").hidden = !onMap || forms.length < 2;
     buildScale();
     const planned = ctx.profile.available === false, note = $(".profile-note");
-    note.hidden = !planned || !onMap || state.level === "body";
-    note.textContent = planned ? "The compiler does not build this target yet. The layout follows the current direction of the platform." : "";
+    if (note) note.hidden = !planned || !onMap || state.level === "body";
+    if (note) note.textContent = planned ? "The compiler does not build this target yet. The layout follows the current direction of the platform." : "";
     $(".pane").hidden = !full && !state.selection;
     if (!full) return;
     const key = $(".impact-key"), can = !!analysis.impact && !!state.selection && !state.selection.startsWith("link:") && ix.kindOf(state.selection) !== "platform";
@@ -667,7 +685,7 @@ window.Atlas = window.Atlas || {};
       put(refs("Containers", ix.containersOf(state.profile).map((c) => [c.id, "", c.form])), refs("Modules", model.modules.map((m) => [m.id, "", ""])));
     } else if (kind === "module") {
       put(refs("Depends on", list(ix.modules.get(id).dependsOn).map((x) => [x])), refs("Used by", model.modules.filter((x) => list(x.dependsOn).includes(id)).map((x) => [x.id])));
-      put(refs("Units", drawn(ix.unitsOf(id)).map((u) => [u.id, "", UNIT[u.kind]])));
+      put(refs("Units", drawn(ix.unitsOf(id)).filter((u) => u.kind !== "entry").map((u) => [u.id, "", UNIT[u.kind]])));
     } else if (kind === "container") {
       const c = ix.containers.get(id);
       put(refs("Units", drawn(ix.unitsOf(id)).map((u) => [u.id, "", ix.moduleOf(u.id)])), refs("Uses", list(c.uses).map((x) => [x])));
@@ -845,13 +863,38 @@ window.Atlas = window.Atlas || {};
     input.focus();
   };
   $(".finder").addEventListener("click", find);
+  // The map of the modules has two actions. A drawing can take some seconds, so the button changes before the work starts.
+  const action = (selector, busy, work) => $(selector).addEventListener("click", async (e) => {
+    const button = e.currentTarget, label = button.textContent;
+    button.disabled = true;
+    button.textContent = busy;
+    try {
+      await new Promise((painted) => { requestAnimationFrame(() => setTimeout(painted)); setTimeout(painted, 200); });
+      if (board) announce(await work(board));
+    } catch (error) {
+      announce(`${label} failed: ${error.message}`);
+      button.title = `${label} failed: ${error.message}`;
+      console.error(error);
+    } finally {
+      button.disabled = false;
+      button.textContent = label;
+    }
+  });
+  $(".whole-key").addEventListener("click", () => go({ level: "units", focus: PROGRAM, selection: "", workspace: "map", impact: false }));
+  action(".redraw-key", "Drawing", (map) => { map.redraw(); return "The map is arranged again"; });
+  action(".export-key", "Exporting", async (map) => {
+    const link = el("a", { href: URL.createObjectURL(new Blob([await map.picture()], { type: "image/svg+xml" })), download: `${(map.title || "program").replace(/[^\w.-]+/g, "-")}.svg` });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    return `Saved ${link.download}`;
+  });
 
   const help = () => {
     if ($("dialog.palette")) return;
     const rows = [
       ["Click", "Select an element or a link"], ["Double click, Enter", "Open the element"], ["Escape", "Clear the selection, then go up one level"], ["Arrow keys", "Move along the links"], ...(full ? [["1 to 5", "Go to a level"]] : []),
       ...(full ? lenses : []).map((l) => [l.id[0].toUpperCase(), `Lens: ${l.label}`]),
-      ["F", "Fit the map to the stage"], ["+  -", "Zoom in and out"], ["P", "Next profile"], ...(full ? [["I", "Show the impact of a change"], ["G", "Divide by container or by module"], ["H", "Hide or show the inspector"]] : []), ...(full && Atlas.forms.length > 1 ? [["V", "Next form of the map"]] : []),
+      ["F", "Fit the map to the stage"], ["+  -", "Zoom in and out"], ...(full ? [["P", "Next profile"], ["I", "Show the impact of a change"], ["G", "Divide by container or by module"], ["H", "Hide or show the inspector"]] : []), ...(full && Atlas.forms.length > 1 ? [["V", "Next form of the map"]] : []),
       ["/  Command K", "Find an element"], ["?", "Show the keys"],
     ];
     const form = formOf({ ...state, level: state.level === "body" ? "routines" : state.level }) || Atlas.forms[0], own = form.legend && attempt(`The form ${form.id}`, () => form.legend(ix, el));
@@ -864,7 +907,7 @@ window.Atlas = window.Atlas || {};
     go({ impact: !state.impact });
   };
   if (full) $(".impact-key").addEventListener("click", toggleImpact);
-  $(".mark").addEventListener("click", (e) => { e.preventDefault(); go({ level: "context", focus: PROGRAM, selection: "", workspace: "map", impact: false }); });
+  if ($(".mark").getAttribute("href").startsWith("#")) $(".mark").addEventListener("click", (e) => { e.preventDefault(); go({ level: "context", focus: PROGRAM, selection: "", workspace: "map", impact: false }); });
 
   // --------------------------------------------------------------- keys --
 
@@ -901,8 +944,8 @@ window.Atlas = window.Atlas || {};
     else if ((key === "." || key === ",") && Atlas.loom.view()) Atlas.loom.view().stepBy(key === "." ? 1 : -1);
     else if (key === "/") find();
     else if (key === "?") help();
-    else if (key === "p") { go({ profile: next(model.profiles.map((p) => p.id), state.profile) }); announce(`Profile: ${ctx.profile.label}`); }
     else if (!full) return;
+    else if (key === "p") { go({ profile: next(model.profiles.map((p) => p.id), state.profile) }); announce(`Profile: ${ctx.profile.label}`); }
     else if (/^[1-5]$/.test(key)) move(Number(key) - 1);
     else if (key === "i") toggleImpact();
     else if (key === "h") fold(!root.classList.contains("is-paneless"));
@@ -919,6 +962,7 @@ window.Atlas = window.Atlas || {};
   let wait = 0, opened = false;
   new ResizeObserver(() => {
     if (!opened || !canvas.changed()) return;
+    if (board) { clearTimeout(wait); board.fit(); wait = setTimeout(() => { if (board) board.draw(); }, 220); return; }
     if (canvas.scene && !canvas.view.moved) canvas.fit(false);
     clearTimeout(wait);
     // The placement is computed again for the new size of the stage.

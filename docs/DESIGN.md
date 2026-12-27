@@ -6,11 +6,32 @@ fact from the checked program. It displays no estimate, and it reserves a
 place for runtime measurements that another tool supplies.
 
 ```sh
-rcatlas                              # serve the enclosing project and open it
-rcatlas orderflow.ritchie.toml       # serve one project
-rcatlas --html=orderflow.html ...    # write one self-contained page
-rcatlas --json ...                   # write the model
+rcatlas examples                        # serve every program below a directory
+rcatlas --listen=:7826 examples         # serve them on every network interface
+rcatlas orderflow.ritchie.toml          # serve one project
+rcatlas --html=orderflow.html ...       # write one self-contained page
+rcatlas --json ...                      # write the model
 ```
+
+## Website
+
+| Address | Content |
+|---|---|
+| `/` | the programs by directory, or a redirect to the program when there is only one |
+| `/programs/<path>` | the page of one program |
+| `/assets/<file>` | the style sheets, scripts, and fonts |
+
+A directory contributes each `*.ritchie.toml` file below it, and each source
+file outside the directories of these projects as a program of its own. The
+server scans its directories for each request, and it serves only programs that
+the scan finds. The address is the path of the file without its suffix. A
+project in a directory of the same name has the address of the directory.
+
+The server accepts `GET` and `HEAD`. It admits one compilation at a time. A page
+of another website can direct a domain of its own to the server, so the server
+refuses requests for a host that is not an IP address, `localhost`, or the host
+name of the machine. When it listens on a loopback address, it admits only
+loopback addresses. A response does not contain the directories of the machine.
 
 ## Levels
 
@@ -49,8 +70,9 @@ reader used, and a unit states its module and its container in the inspector.
 ## Profiles
 
 A profile arranges the units of a program in containers. The source does not
-declare containers, because the target of a build decides placement. The
-reader selects one of three profiles, and the monolith is the default.
+declare containers, because the target of a build decides placement. The model
+of a program has three profiles. The page shows the monolith and does not offer
+a choice between them.
 
 | Profile | Target | Available | Containers |
 |---|---|---|---|
@@ -86,10 +108,10 @@ reader selects one of three profiles, and the monolith is the default.
 - Every entity instance has one writer in every profile. The default scaling
   of the cluster applies only to services and queries, because an entity owns
   state.
-- The page marks a profile that is not available as planned. It states that
-  the compiler does not build the target yet and that the layout follows the
-  current direction of the platform. The technology of the entity store and of
-  the event log is undecided, and the page does not state one.
+- The model marks a profile that the compiler does not build yet as not
+  available, and its layout follows the current direction of the platform. The
+  technology of the entity store and of the event log is undecided, and the
+  model does not state one.
 - A profile does not change the results of a program. It changes which calls
   cross a process, which containers fail together, and what an operator runs.
 
@@ -161,14 +183,174 @@ The model holds direct relations only. The page derives the relations
 between units, modules, and containers by following calls through local functions and
 struct methods, which run inside their caller.
 
+## Views
+
+The page of a program with several modules shows the map of its modules, and a
+click on a module opens the view of that module. The page of a program with one
+module shows the view of that module. The address of the page contains the
+module, as in `#/units/billing`, and the header of that view has the button
+`Whole application`, which returns to the map. The path in the header, Escape
+without a selection, and Back in the browser lead there as well. The loom is
+off. The constant `OFFERED` in `cmd/rcatlas/web/loom.js` enables it, and the
+header then switches between the views of the whole program.
+
+### Map of the modules
+
+The map has one card for each module. A card is a diagram of the services, the
+types, the views, the entities, and the events of the module. The map leaves out
+`main`, the uses that only `main` leads to, and a module that holds nothing
+else. The details of a module leave out `main` as well. A service is a part of
+its module, and a module can have several. The card states each service with the
+number of its endpoints, and a click on the service shows or hides them, as in
+`@Lab.callList`. The endpoints are the service methods that have a route or are
+published. An endpoint with an external route is marked `external`. The card
+also shows the types and the views of the module that another module uses, such
+as `histology::Work`, so that the card of the target contains the owner of each
+routine on an arrow. It shows a type that only its own module uses when a method
+of the type leads to an entity, a service, or an event, as the methods of
+`lab::Lab` do. An event that the program publishes with a delay has a timer
+icon, and the title of its row states the delay, as in `after untilDue` for
+`Lab~>CallDue`. An event that recurs states its interval, as in `Notices~>Daily
+every 1d`.
+
+The diagram in a card runs from left to right. `relationsOf` derives its lines.
+A line leads from an element to an element that it uses, and it passes through
+what the card leaves out, such as local functions and queries. `arrange` assigns
+the elements to columns and orders each column so that few lines cross. A solid
+line is a use. A dashed line is an event: it leads from the element that
+publishes the event to the event, and from the event below the diagram back to
+the service that consumes it. The changes of an entity lead to their consumer in
+the same way.
+
+A direct use is implied when a longer way in the card has the same ends. An
+example is the use of `$Request` by `@Lab`, because `@Lab` also leads to
+`$Request` through `Lab`. The card draws an implied line only while the pointer
+or the selection emphasizes it.
+
+An arrow between two cards leads from the element that contains a use to the
+element that owns the used routine. It ends at the edge of a card when several
+elements of that card take part. `Atlas.flows` finds the service methods and the
+consumers from which each use is reached, and it groups the uses as follows:
+
+| Uses | Arrow |
+|---|---|
+| consumers of an event of another module | one for each event, dashed, from the event to the service that consumes it |
+| service methods that a consumer leads to | one for each event, with the line `on Lab~>Final` |
+| service methods that other service methods lead to | one for each pair of modules, with the line `in @Lab.startResearch` |
+| methods of value types, queries, and views | one for each pair of modules |
+
+A service method that has an arrow for an event is not repeated in the arrow of
+the direct calls. A label lists three routines and states the number of the
+others.
+
+The page assigns the cards to a grid. The search prefers short arrows, a card
+between its neighbours, and a size that fits the window. The search also prefers
+arrows to the right, because the services are on the left of a card. A router
+then leads each arrow at right angles around the elements and around the other
+cards, and it keeps parallel arrows apart by the height of a label. Arrows with
+the same element at one end can join inside the card of that element. The cards
+keep their cells when the reader shows more arrows or a longer label.
+
+A lower limit of the cost of each arrangement follows from the gaps between the
+cards and from the size of the cards. The page tries the arrangement with the
+lowest limit first and leaves out each arrangement whose limit is above the cost
+of the best map so far. Some browsers run scripts more slowly on a page that
+comes over plain HTTP from another address than the local host, so the first map
+can take some seconds there.
+
+The header has two actions for the map. `Redraw` assigns the cards to new cells
+that suit the current size of the window. A change of the window size alone
+keeps the cells. `Export to SVG` saves the whole map as an SVG file.
+`Atlas.picture` derives the file from the elements on the page. The file has
+lines, boxes, and text in the colours of the current theme, it has no
+background, and it contains the fonts that it uses. It leaves out the selection,
+the shadows, and the control that shows the endpoints of a service. The
+endpoints and the uses that the reader has opened are in the file.
+
+The page scales the map so that all of it is visible beside the details pane, at
+110 percent at most. The search for an arrangement gives a high cost to a map
+that needs a small scale.
+
+The colour of an arrow is the colour of the module that it leads to.
+
+The pointer selects what the map emphasizes:
+
+| Pointer on | Emphasis |
+|---|---|
+| an arrow or its label | the arrow, with moving dots, and the services, methods, entities, and events of its operation |
+| the line of an event in a card | what publishes the event, the services that consume it, and what they do, with moving dots on the way of the event |
+| another line in a card | the line, with moving dots, and its two ends |
+| one routine in a label | the same, limited to the operation of that routine |
+| an endpoint in a card | the elements that a call of the endpoint leads to, and the arrows that state the endpoint or whose operation includes it |
+| an entity, a view, a type, an event, or a service | each place that states the element, its lines in the card, and the arrows whose operation includes it |
+
+Lines in a card can lie on each other, for example where several events return
+to one service. The pointer then emphasizes all lines at that place, with the
+publishers and the consumers of these events.
+
+`Atlas.partsOf` derives the operation of an arrow. It starts at the consumers or
+the methods that lead to the use, and it includes what they use in their own
+module and all that the used routine leads to before it returns. A published
+event is a part of the operation, and the consumers of that event are not. The
+selection has the same emphasis as the pointer, without the dots. The pointer on
+the title or the empty area of a card has no effect, and a click there opens the
+view of the module.
+
+### View of one module
+
+The view has the diagram of one module with more detail than its card on the
+map. Each element has a second line with facts: the number of endpoints and
+consumers of a service, the fields and methods of an entity, the methods of a
+type, the entities that a query reads, and the number of consumers of a stream.
+The view also shows each query and each view of the module, and it draws a
+direct use of an entity beside a use through a query. It leaves out `main` as
+the map does.
+
+A service lists its endpoints and, below a separating line, its consumers. A
+line into a service ends at the row of the method that it leads to, so each
+event has its own line to its consumer, and a call from inside the module has
+its own line to its endpoint. The consumers have the order of the events that
+they consume, which keeps the lines from crossing when each event has one
+consumer. A line out of a service starts at its head. When single rows of a
+service or a stream take part in what is selected or under the pointer, the
+other rows recede.
+
+A colour stands for a kind of element: a service, a type, a query or a view, an
+entity, or a stream. A line has the colour of the kind that it leads to, and the
+line of an event is dashed. The frame of the module and the other modules have
+no colour of their own.
+
+The other modules are satellites around the frame. They are beside it, or above
+and below it when the picture is larger that way. A module without an
+interaction has no line. A line to a satellite is plain and has no direction.
+When an element of the module is selected or under the pointer, and it takes
+part in an interaction with another module, the kind and the direction of that
+interaction replace the plain line. An element takes part when it contains the
+use, starts it, or is what the other module uses. Interactions of several kinds
+become parallel lines. The pointer on a satellite or on its line shows all
+interactions with that module and the elements that take part. A click on a
+satellite opens the view of its module.
+
+The way between the map and the view of a module is a zoom of 560 ms. The card
+of the module becomes the frame of the view, the other cards move away with it
+and fade, and the detailed diagram replaces the contents of the card inside the
+frame. The way back is the same zoom in reverse. A satellite opens in the same
+way as a card. A new step ends a zoom that is still running, and a reader who
+prefers reduced motion gets the new view at once.
+
+The view of a program with one module has no frame and no satellites. `Redraw`
+applies to the map only.
+
 ## Page
 
-The page is one HTML document with inline styles, scripts, fonts, and model,
-so that the served page and the exported page are the same. Scripts are
+The page of a program is one HTML document that contains the model. On the
+website it refers to its styles, scripts, and fonts under `/assets/`, and in an
+exported page they are inline. Scripts are
 classic scripts in this order, and each one adds to the global `Atlas`:
 
 | File | Content |
 |---|---|
+| `theme.js` | `Atlas.theme`, `Atlas.store`, the theme and the storage of settings, which the home page also uses |
 | `index.js` | `Atlas.index(model)`, the lookups and the lifted relations |
 | `analysis.js` | `Atlas.analysis`, pure functions over the index |
 | `layout.js` | `Atlas.layout(scene)`, the layered layout |
@@ -180,7 +362,9 @@ classic scripts in this order, and each one adds to the global `Atlas`:
 | `weave.js` | `Atlas.weave(ix, only)`, the steps of each request in causal order |
 | `trace.js` | `Atlas.trace`, the steps that one request reaches with the inputs of the caller, evaluated from the source |
 | `loom-layout.js` | `Atlas.loom`, the order of the rows and the positions of the steps, by `LAYOUT.md` |
-| `loom.js` | the loom, which is the first form of the page, and the trace that repeats on it |
+| `loom.js` | the loom, and the trace that repeats on it |
+| `picture.js` | `Atlas.picture`, the map of the modules as an SVG document |
+| `modules.js`, `modules.css` | `Atlas.flows`, the uses between modules, and `Atlas.modules`, the map of the modules and the view of one module |
 | `call.js` | `Atlas.call`, the line that calls one entry with inputs and selects the outcome of a branch |
 | `app.js` | state, history, search, keyboard, and the frame of the page |
 
