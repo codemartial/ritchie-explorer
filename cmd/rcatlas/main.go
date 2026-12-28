@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"ritchie.dev/explorer/internal/atlas"
+	"ritchie.dev/explorer/internal/version"
 	"ritchie.dev/internal/diagnostics"
 	"ritchie.dev/internal/driver"
 )
@@ -44,6 +45,7 @@ Options:
   --open                     open the website in the browser
   --html=FILE                write one program as a self-contained page to FILE and exit
   --json                     write the model of one program to standard output and exit
+  --version                  print the versions of the command and of its compiler and exit
   -h, --help                 print this usage text and exit
 
 With --html and --json, the input is one program, and the project of the nearest
@@ -52,12 +54,13 @@ enclosing directory is the default.
 
 // request is a parsed command line.
 type request struct {
-	inputs []string
-	listen string
-	html   string
-	json   bool
-	open   bool
-	help   bool
+	inputs  []string
+	listen  string
+	html    string
+	json    bool
+	open    bool
+	help    bool
+	version bool
 }
 
 func main() { os.Exit(run(os.Args[1:], driver.OSHost(command, os.Stdout, os.Stderr))) }
@@ -69,6 +72,8 @@ func parse(args []string) (request, error) {
 		switch {
 		case a == helpOption || a == "-h":
 			r.help = true
+		case a == version.Option:
+			r.version = true
 		case a == jsonOption:
 			r.json = true
 		case a == openOption:
@@ -97,6 +102,9 @@ func run(args []string, h driver.Host) int {
 		return failure(h, err)
 	case r.help:
 		io.WriteString(h.Stdout, usage)
+		return driver.ExitOK
+	case r.version:
+		io.WriteString(h.Stdout, version.Line(command))
 		return driver.ExitOK
 	case !r.json && r.html == "":
 		if err := serve(r, h); err != nil {

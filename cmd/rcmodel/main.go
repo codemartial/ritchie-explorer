@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"ritchie.dev/explorer/internal/atlas"
+	"ritchie.dev/explorer/internal/version"
 	"ritchie.dev/internal/diagnostics"
 	"ritchie.dev/internal/driver"
 )
@@ -35,6 +36,7 @@ Input:
   <project>.ritchie.toml     that project
 
 Options:
+  --version                  print the versions of the command and of its compiler and exit
   -h, --help                 print this usage text and exit
 
 The exit status is 0 for a model, 1 for a program that the compiler rejects, and
@@ -56,6 +58,9 @@ func run(args []string, h driver.Host) int {
 		return failure(h, fmt.Errorf("the command accepts one input, not %d", len(args)))
 	case len(args) == 1 && (args[0] == "-h" || args[0] == "--help"):
 		io.WriteString(h.Stdout, usage)
+		return driver.ExitOK
+	case len(args) == 1 && args[0] == version.Option:
+		io.WriteString(h.Stdout, version.Line(command))
 		return driver.ExitOK
 	case len(args) == 1 && args[0] != standardInput && strings.HasPrefix(args[0], "-"):
 		return failure(h, fmt.Errorf("unknown option %q", args[0]))

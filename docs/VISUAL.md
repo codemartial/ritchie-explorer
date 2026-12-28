@@ -596,5 +596,5 @@ text and these copyright lines accompany every distribution of the fonts:
 - Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 - Copyright 2015-2025, Renzhi Li (aka. Belleve Invis, belleve@typeof.net)
 
-`web/fonts/OFL.txt` carries the licence text and both lines. The file
-`release/public/THIRD-PARTY-NOTICES` does not contain them yet.
+`web/fonts/OFL.txt` carries the licence text and both lines, and so does the file
+`THIRD-PARTY-NOTICES` in the root of the repository.

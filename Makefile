@@ -7,18 +7,24 @@ endif
 
 GO       ?= go
 LISTEN   ?= 127.0.0.1:7826
-PROGRAMS ?= $(RITCHIE_ROOT)/release/public/docs/examples
+
+# The examples are in docs/examples of the public compiler repository. The development repository
+# of the compiler keeps them in release/public.
+PROGRAMS ?= $(RITCHIE_ROOT)$(shell test -d "$(RITCHIE_ROOT)/docs/examples" || echo /release/public)/docs/examples
+
+VERSION  = ritchie.dev/explorer/internal/version
+LDFLAGS  = -X $(VERSION).Explorer=$(shell release/version.sh .) -X $(VERSION).Compiler=$(shell release/version.sh "$(RITCHIE_ROOT)")
 
 export RITCHIE_ROOT
 export GOWORK := $(CURDIR)/go.work
 
-.PHONY: build install test serve go.work
+.PHONY: build install test serve release go.work
 
 build: go.work
-	$(GO) build -o bin/ ./cmd/rcatlas ./cmd/rcmodel
+	$(GO) build -ldflags "$(LDFLAGS)" -o bin/ ./cmd/rcatlas ./cmd/rcmodel
 
 install: go.work
-	$(GO) install ./cmd/rcatlas ./cmd/rcmodel
+	$(GO) install -ldflags "$(LDFLAGS)" ./cmd/rcatlas ./cmd/rcmodel
 
 test: go.work
 	$(GO) vet ./...
@@ -26,6 +32,11 @@ test: go.work
 
 serve: build
 	bin/rcatlas --listen="$(LISTEN)" "$(PROGRAMS)"
+
+# Build the archives of every platform in dist/. RITCHIE_ROOT has to be at a release tag.
+release: test
+	rm -rf -- dist
+	release/release.sh dist
 
 go.work:
 	@test -f "$$RITCHIE_ROOT/src/go.mod" || { echo "RITCHIE_ROOT holds no compiler source: $$RITCHIE_ROOT/src/go.mod does not exist" >&2; exit 1; }

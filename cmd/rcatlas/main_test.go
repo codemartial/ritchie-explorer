@@ -288,6 +288,7 @@ func TestExitStatusStatesTheOutcome(t *testing.T) {
 		{"model", accepted, []string{"--json", "main.ri"}, 0, `"entry": "main::main"`, ""},
 		{"page", accepted, []string{"--html=" + os.DevNull, "main.ri"}, 0, "", ""},
 		{"help", accepted, []string{"--help"}, 0, "usage: rcatlas", ""},
+		{"version", accepted, []string{"--version"}, 0, "rcatlas development (Ritchie compiler unknown)\n", ""},
 		{"rejected program", "main() { x }\n", []string{"--json", "main.ri"}, 1, "", "main.ri:1:10: error:"},
 		{"unknown option", accepted, []string{"--port=1"}, 2, "", `unknown option "--port=1"`},
 		{"two outputs", accepted, []string{"--json", "--html=a.html"}, 2, "", "cannot be combined"},

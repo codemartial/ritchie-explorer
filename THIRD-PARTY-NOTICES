@@ -1,5 +1,9 @@
 Third-party notices
 
+The compiled commands contain the standard library of Go and the modules that
+the Ritchie compiler uses, among them modernc.org/sqlite, a Go translation of
+SQLite. The directory third-party/ of each release archive holds their licenses.
+
 The page embeds the fonts Barlow Condensed, Barlow Semi Condensed, and Iosevka
 Term from cmd/rcatlas/web/fonts/. They are licensed as follows:
 

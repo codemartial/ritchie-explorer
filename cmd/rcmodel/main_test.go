@@ -69,6 +69,14 @@ func TestExitStatusStatesTheOutcome(t *testing.T) {
 	}
 }
 
+func TestVersionStatesTheCompiler(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	status := run([]string{"--version"}, driver.Host{Name: command, Stdout: &stdout, Stderr: &stderr, Dir: t.TempDir()})
+	if want := "rcmodel development (Ritchie compiler unknown)\n"; status != driver.ExitOK || stdout.String() != want || stderr.Len() > 0 {
+		t.Errorf("status %d, standard output %q, and standard error %q", status, &stdout, &stderr)
+	}
+}
+
 func TestCommandLinksNoWebServer(t *testing.T) {
 	list, err := exec.Command("go", "list", "-deps", ".").Output()
 	if err != nil {

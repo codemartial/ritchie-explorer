@@ -90,9 +90,9 @@ horizontally.
 interrupted where the row is idle. The vertical line is interrupted where a
 routine runs, because the bar of a routine states a duration.
 
-`check` lists every overlap between labels, lines, and commit marks. The tests
-require an empty list for random combinations of open and folded modules, and
-for all labels of at least 30 px in partly open modules.
+`check` lists every overlap between labels, lines, and commit marks. The list
+has to be empty for every combination of open and folded modules, and for all
+labels of at least 30 px in partly open modules. No automated test runs `check`.
 
 ## Literature
 
