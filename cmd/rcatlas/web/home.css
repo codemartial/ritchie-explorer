@@ -15,6 +15,6 @@
 
 @media (max-width: 860px) {
   .frame.is-home { grid-template-rows: auto minmax(0, 1fr); }
-  .is-home .theme-key { margin-left: auto; }
+  .is-home .help-button { margin-left: auto; }
   .programs { padding: 24px 16px 48px; }
 }

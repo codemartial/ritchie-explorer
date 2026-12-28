@@ -131,10 +131,36 @@ a.body-end:hover .label, .body-callees .is-lit .label { text-decoration: underli
 .palette .keys dt { color: var(--ink); font: 400 14px/1.5 var(--mono); }
 .palette .keys dd { color: var(--ink-2); }
 .palette > h2 { font: 400 34px/1.2 var(--display); }
+
+/* The help text, which goldmark derives from HELP.md. */
+.help { top: 7vh; width: min(860px, calc(100vw - 32px)); max-height: 86vh; padding: 0; }
+.help > header { display: flex; flex: none; align-items: center; gap: 20px; padding: 16px 22px 14px 34px; border-bottom: 1px solid var(--rule); }
+.help h1 { color: var(--ink); font: 400 34px/1.15 var(--display); }
+.help-close { flex: none; margin-left: auto; }
+.help-body { overflow: auto; padding: 22px 34px 34px; color: var(--ink-2); font: 400 17px/1.5 var(--text); }
+.help-body:focus-visible { outline: none; }
+.help-body > * + * { margin-top: 14px; }
+.help-body :is(h2, h3) { color: var(--ink); font: 400 27px/1.2 var(--display); }
+.help-body > * + :is(h2, h3) { margin-top: 32px; }
+.help-body h3 { font-size: 21px; }
+.help-body a { color: var(--index-ink); text-decoration: underline; text-underline-offset: 3px; }
+.help-body :is(ul, ol) { padding-left: 22px; }
+.help-body ul { list-style: disc; }
+.help-body ol { list-style: decimal; }
+.help-body li + li { margin-top: 5px; }
+.help-body code { color: var(--ink); font: 400 0.88em/1.5 var(--mono); }
+.help-body :not(pre) > code { white-space: nowrap; }
+.help-body pre { overflow-x: auto; padding: 12px 14px; border-left: 2px solid var(--rule); background: var(--hold); }
+.help-body pre code { font-size: 13.5px; }
+.help-body table { width: 100%; border-collapse: collapse; }
+.help-body :is(th, td) { padding: 6px 18px 6px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.help-body th { color: var(--ink-3); font-weight: 400; }
+.help-body img { max-width: 100%; }
+
 .workspace.diagnostics { max-width: none; padding: 40px; }
 .frame.is-rejected { grid-template: "bar" 64px "stage" minmax(0, 1fr) / minmax(0, 1fr); }
-.frame.is-rejected > :not(.bar, .stage), .frame.is-rejected .bar > :not(.mark, .trail, .theme-key) { display: none; }
-.frame.is-rejected .theme-key { margin-left: auto; }
+.frame.is-rejected > :not(.bar, .stage), .frame.is-rejected .bar > :not(.mark, .trail, .help-button, .theme-key) { display: none; }
+.frame.is-rejected .help-button { margin-left: auto; }
 
 @media (max-width: 1240px) {
   .bar { gap: 14px; }

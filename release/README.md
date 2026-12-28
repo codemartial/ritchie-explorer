@@ -58,27 +58,8 @@ The explorer contains the Ritchie compiler and accepts the language of that
 version. `bin/rcatlas --version` prints it. A program that needs a newer compiler
 can be rejected, and the page then shows the diagnostics.
 
-## Map in another page
+## Help
 
-`rcmodel` writes a model, and `Atlas.embed` draws it inside an element of any
-page. The page needs the five files of `embed/` in this order, after its own
-style sheets:
-
-```sh
-bin/rcmodel < hello.ri > hello.json
-```
-
-```html
-<link rel="stylesheet" href="embed.css">
-<link rel="stylesheet" href="modules.css">
-<script src="index.js"></script>
-<script src="modules.js"></script>
-<script src="embed.js"></script>
-<script>
-  // model is the parsed content of hello.json.
-  const map = Atlas.embed(document.querySelector("#map"), model, { entry: true });
-  addEventListener("resize", map.fit);
-</script>
-```
-
-The element needs a width and a height.
+The `Help` button on every page explains the map, the options of the commands,
+and how to embed the map in another page with `rcmodel` and the files of
+`embed/`.

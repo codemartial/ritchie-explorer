@@ -268,8 +268,13 @@ func (s *site) home(w http.ResponseWriter, req *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	text, err := help()
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	style, script := linked(homeStyles, homeScripts)
-	page, err := fill(web, homePage, style, mark, part{programsMarker, list.String()}, script)
+	page, err := fill(web, homePage, style, mark, part{programsMarker, list.String()}, text, script)
 	s.write(w, page, err)
 }
 
@@ -320,8 +325,13 @@ func (s *site) program(w http.ResponseWriter, req *http.Request) {
 		s.fail(w, err)
 		return
 	}
+	text, err := help()
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
 	style, script := linked(styles, scripts)
-	page, err := fill(web, programPage, style, mark, part{homeMarker, home}, model, script)
+	page, err := fill(web, programPage, style, mark, part{homeMarker, home}, text, model, script)
 	s.write(w, page, err)
 }
 

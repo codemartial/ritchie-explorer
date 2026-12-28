@@ -351,6 +351,7 @@ classic scripts in this order, and each one adds to the global `Atlas`:
 | File | Content |
 |---|---|
 | `theme.js` | `Atlas.theme`, `Atlas.store`, the theme and the storage of settings, which the home page also uses |
+| `help.js` | the dialog of the `Help` button, with the text of `HELP.md`, which the home page also uses |
 | `index.js` | `Atlas.index(model)`, the lookups and the lifted relations |
 | `analysis.js` | `Atlas.analysis`, pure functions over the index |
 | `layout.js` | `Atlas.layout(scene)`, the layered layout |

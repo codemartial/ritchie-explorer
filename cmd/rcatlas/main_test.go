@@ -34,7 +34,7 @@ func project(t *testing.T, text string) (h driver.Host, stdout, stderr *bytes.Bu
 
 func TestPageHoldsEveryPart(t *testing.T) {
 	files := fstest.MapFS{
-		"index.html":    {Data: []byte("<head><!-- atlas:styles --></head><!-- atlas:mark --><!-- atlas:home --><!-- atlas:model --><!-- atlas:scripts -->")},
+		"index.html":    {Data: []byte("<head><!-- atlas:styles --></head><!-- atlas:mark --><!-- atlas:home --><!-- atlas:help --><!-- atlas:model --><!-- atlas:scripts -->")},
 		"mark.svg":      {Data: []byte("<svg></svg>\n")},
 		"fonts/a.woff2": {Data: []byte("abc")},
 	}
@@ -50,6 +50,7 @@ func TestPageHoldsEveryPart(t *testing.T) {
 	for _, part := range []string{
 		"<head><style>\n@font-face { src: url(data:font/woff2;base64,YWJj) }\n/* app.css */\n/* lenses.css */\n/* modules.css */\n</style></head>",
 		`<a class="mark" href="#/context" aria-label="Whole program"><svg></svg></a>`,
+		`<template id="help-text"><h1 id="ritchie-explorer">Ritchie Explorer</h1>`,
 		`<script type="application/json" id="atlas-model">{"text":"\u003c/script\u003e\u003c!-- atlas:scripts --\u003e"}</script>`,
 		"<script>\n/* theme.js */\n</script>\n",
 		"<script>\n/* app.js */\n</script>\n",
@@ -129,6 +130,9 @@ func TestWebsiteAnswersRequests(t *testing.T) {
 		holds              string
 	}{
 		{"home", "GET", "/", 200, `<a href="/programs/tour/bad"><span class="title">bad</span>`},
+		{"help on the home page", "GET", "/", 200, `<template id="help-text"><h1`},
+		{"help of a program", "GET", "/programs/good", 200, `<template id="help-text"><h1`},
+		{"help of a rejected program", "GET", "/programs/tour/bad", 200, `<template id="help-text"><h1`},
 		{"accepted program", "GET", "/programs/good", 200, `"entry":"main::main"`},
 		{"way back", "GET", "/programs/good", 200, `<a class="home" href="/">Programs</a>`},
 		{"rejected program", "GET", "/programs/tour/bad", 200, `"diagnostics":[{"path":"bad.ri","line":1,"column":10,`},

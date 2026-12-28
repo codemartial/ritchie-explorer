@@ -832,7 +832,7 @@ table.grid tr:has(> th[scope="rowgroup"]):hover { background: none; }
 
 /* -------------------------------------------------------------- dialog -- */
 
-.palette {
+.palette, .help {
   position: fixed;
   z-index: 10;
   top: 13vh;
@@ -851,8 +851,8 @@ table.grid tr:has(> th[scope="rowgroup"]):hover { background: none; }
   backdrop-filter: blur(18px) saturate(1.5);
   color: var(--ink);
 }
-.palette:not(dialog), .palette[open] { display: flex; flex-direction: column; }
-.palette::backdrop { background: light-dark(rgb(243 237 245 / 45%), rgb(20 23 32 / 45%)); }
+.palette:not(dialog), .palette[open], .help[open] { display: flex; flex-direction: column; }
+.palette::backdrop, .help::backdrop { background: light-dark(rgb(243 237 245 / 45%), rgb(20 23 32 / 45%)); }
 .palette input {
   width: 100%;
   flex: none;

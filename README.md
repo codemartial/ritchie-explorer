@@ -9,25 +9,26 @@ the checked program and compiles the current source for each request.
 ![The map of the modules of the example program orderflow](docs/orderflow.png)
 
 The page of a program shows the map of its modules. Each card is a diagram of
-one module: its services, types, entities, and events, with lines from each
-element to the elements that it uses. A click on a service shows its endpoints.
-A solid line is a use, and a dashed line is an event on its way from the element
-that publishes it to the service that consumes it. An arrow between two cards
-leads from the element that contains the use to the element that it uses, and
-its label states the routine. The pointer on an arrow shows the elements that
-take part in its operation, and the pointer on an element shows its own lines
-and each place where it appears. A click selects an element, and a second click
-on a routine opens its source.
+one module. Clicking on a module zooms into it and reveals more details.
+Clicking on a service in either view shows its endpoints. A solid line is a use,
+and a dashed line is an event on its way from the element that publishes it to
+the service that consumes it. An arrow between two cards leads from the element
+that contains the use to the element that it uses, and its label is the method
+or endpoint being called. The pointer on an arrow shows the elements that take
+part in its operation, and the pointer on an element shows its own lines and
+each place where it appears. A click selects an element, and a second click on a
+routine opens its source.
 
 The horizontal axis states the order of the work and not its duration, because
 the page has no measurements.
 
 ## Download
 
-The [releases of the Ritchie repository](https://github.com/codemartial/ritchie/releases)
-hold the archives for macOS, Linux, and Windows, each for amd64 and arm64. The
-commands in an archive need neither Go nor the compiler. This command shows the programs below a
-directory and opens the website in the browser:
+The [releases of the Ritchie
+repository](https://github.com/codemartial/ritchie/releases) hold the archives
+for macOS, Linux, and Windows, each for amd64 and arm64. The commands in an
+archive need neither Go nor the compiler. This command shows the programs below
+a directory and opens the website in the browser:
 
 ```sh
 bin/rcatlas --open /path/to/programs
@@ -75,11 +76,10 @@ make serve LISTEN=:7826 PROGRAMS=/path/to/programs    # every program below anot
 URL that reaches it.
 
 The website has no login. With `LISTEN=:7826`, every machine on the network can
-read the source of the listed programs. The server answers requests for its IP
-addresses, for `localhost`, and for the host name of the machine, and it refuses
-any other host.
+read the source of the listed programs. The website is accessible on the LAN by
+its LAN IP, LAN hostname, `localhost` or `127.0.0.1`.
 
-`rcatlas` also writes one program to a file:
+`rcatlas` can also export a program's atlas to a file:
 
 ```sh
 rcatlas --html=orderflow.html orderflow.ritchie.toml    # one self-contained page
@@ -123,6 +123,7 @@ custom properties.
 |---|---|
 | `cmd/rcatlas/` | the command, the web server, and the pages in `web/` |
 | `cmd/rcmodel/` | the command that writes the model for an embedded map |
+| `HELP.md` | the text of the `Help` button on every page |
 | `internal/atlas/` | the model of a program and its extraction from the compiler |
 | `internal/version/` | the version that the commands print |
 | `release/` | the scripts of `make release` and the README of the archives |

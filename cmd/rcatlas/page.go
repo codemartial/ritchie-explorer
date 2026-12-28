@@ -44,9 +44,9 @@ const (
 
 var (
 	styles      = []string{"theme.css", "app.css", "lenses.css", "modules.css"}
-	scripts     = []string{"theme.js", "index.js", "analysis.js", "layout.js", "highlight.js", "canvas.js", "body.js", "lenses.js", "kit.js", "weave.js", "trace.js", "loom-layout.js", "loom.js", "picture.js", "modules.js", "call.js", "app.js"}
+	scripts     = []string{"theme.js", "help.js", "index.js", "analysis.js", "layout.js", "highlight.js", "canvas.js", "body.js", "lenses.js", "kit.js", "weave.js", "trace.js", "loom-layout.js", "loom.js", "picture.js", "modules.js", "call.js", "app.js"}
 	homeStyles  = []string{"theme.css", "app.css", "home.css"}
-	homeScripts = []string{"theme.js"}
+	homeScripts = []string{"theme.js", "help.js"}
 )
 
 var mediaTypes = map[string]string{
@@ -150,7 +150,11 @@ func assemble(files fs.FS, content any) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return fill(files, programPage, part{stylesMarker, "<style>\n" + style.String() + "</style>"}, mark, part{homeMarker, ""}, model, part{scriptsMarker, script.String()})
+	text, err := help()
+	if err != nil {
+		return nil, err
+	}
+	return fill(files, programPage, part{stylesMarker, "<style>\n" + style.String() + "</style>"}, mark, part{homeMarker, ""}, text, model, part{scriptsMarker, script.String()})
 }
 
 // linked returns the parts of a page that refer to its styles and scripts on the server.
