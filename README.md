@@ -16,10 +16,11 @@ page shows the same text.
 
 You can download the explorer for macOS, Linux, and Windows from the [releases
 page](https://github.com/codemartial/ritchie-explorer/releases). You don't need Go or
-the Ritchie compiler to run it:
+the Ritchie compiler to run it. Copy the programs in `bin` to somewhere on your
+`PATH`, and then run:
 
 ```sh
-bin/rcatlas --open /path/to/programs
+rcatlas --open /path/to/programs
 ```
 
 ## Building from source
@@ -54,16 +55,6 @@ code of these programs.
 
 Each `make` command also writes a `go.work` file, so that Go and your editor can find
 the compiler's packages. Git ignores this file.
-
-## Making a release
-
-```sh
-make release
-```
-
-This runs the tests and builds the downloads for all platforms in `dist/`. It
-doesn't publish anything. Commit your changes first, and make sure that
-`RITCHIE_ROOT` is a clean checkout of a compiler release.
 
 ## Finding your way around the code
 

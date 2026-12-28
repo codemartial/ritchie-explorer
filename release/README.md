@@ -6,17 +6,16 @@ on your own computer, and you don't need to install Go or the Ritchie compiler.
 
 ## Getting started
 
-Open a terminal in this folder and give `rcatlas` a folder with Ritchie programs:
+Copy the programs in `bin` to somewhere on your `PATH`. Then give `rcatlas` a folder
+with Ritchie programs:
 
 ```sh
-bin/rcatlas --open /path/to/programs
+rcatlas --open /path/to/programs
 ```
 
 Your browser opens with a list of the programs. Click one to see its map, and
 click **Help** at the top of any page to learn how to use it. Press Ctrl+C in the
 terminal to stop.
-
-On Windows, the command is `bin\rcatlas.exe`.
 
 If you don't have a Ritchie program yet, try the
 [examples](https://github.com/codemartial/ritchie/tree/main/docs/examples).
@@ -41,4 +40,4 @@ a browser. To allow it, open System Settings, go to Privacy & Security, and clic
 
 If something doesn't work, please [open an
 issue](https://github.com/codemartial/ritchie-explorer/issues) and include the output of
-`bin/rcatlas --version`.
+`rcatlas --version`.
