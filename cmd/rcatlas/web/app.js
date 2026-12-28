@@ -808,7 +808,7 @@ window.Atlas = window.Atlas || {};
     targets = targets || collect();
     const results = el("ol", { id: "found", role: "listbox", "aria-label": "Results" });
     const input = el("input", { type: "text", placeholder: "Find an element", "aria-label": "Find an element", role: "combobox", "aria-expanded": "true", "aria-controls": "found", autocomplete: "off", spellcheck: "false", autocapitalize: "off" });
-    const d = dialog("Find", input, results, full ? null : el("p", { class: "where" }, "The key ? shows the legend and the keys."));
+    const d = dialog("Find", input, results, full ? null : el("p", { class: "where" }, "Close this and press ? to see all shortcuts."));
     let found = [], at = 0;
     const choose = (t) => {
       if (!t) return;
@@ -881,15 +881,19 @@ window.Atlas = window.Atlas || {};
 
   const help = () => {
     if ($("dialog.palette")) return;
-    const rows = [
-      ["Click", "Select an element or a link"], ["Double click, Enter", "Open the element"], ["Escape", "Clear the selection, then go up one level"], ["Arrow keys", "Move along the links"], ...(full ? [["1 to 5", "Go to a level"]] : []),
-      ...(full ? lenses : []).map((l) => [l.id[0].toUpperCase(), `Lens: ${l.label}`]),
-      ["F", "Fit the map to the stage"], ["+  -", "Zoom in and out"], ...(full ? [["P", "Next profile"], ["I", "Show the impact of a change"], ["G", "Divide by container or by module"], ["H", "Hide or show the inspector"]] : []), ...(full && Atlas.forms.length > 1 ? [["V", "Next form of the map"]] : []),
+    // The reduced frame shows the map of the modules and the source, where the keys of the canvas have no effect.
+    const rows = !full ? [
+      ["Click", "Show the details of an element"], ["Double-click, Enter", "Open the source of an endpoint or a method"], ["Esc", "Clear the selection, then go back"], ["/, Ctrl K, Command K", "Find an element"], ["?", "Show this list"],
+    ] : [
+      ["Click", "Select an element or a link"], ["Double click, Enter", "Open the element"], ["Escape", "Clear the selection, then go up one level"], ["Arrow keys", "Move along the links"], ["1 to 5", "Go to a level"],
+      ...lenses.map((l) => [l.id[0].toUpperCase(), `Lens: ${l.label}`]),
+      ["F", "Fit the map to the stage"], ["+  -", "Zoom in and out"], ["P", "Next profile"], ["I", "Show the impact of a change"], ["G", "Divide by container or by module"], ["H", "Hide or show the inspector"], ...(Atlas.forms.length > 1 ? [["V", "Next form of the map"]] : []),
       ["/  Command K", "Find an element"], ["?", "Show the keys"],
     ];
     const form = formOf({ ...state, level: state.level === "body" ? "routines" : state.level }) || Atlas.forms[0], own = form.legend && attempt(`The form ${form.id}`, () => form.legend(ix, el));
     const legend = own || structure.legend.map((x) => el("span", {}, sample(x.sample), x.text));
-    dialog("Legend and keys", full ? null : [el("h2", {}, "Legend"), el("div", { class: "legend is-listed" }, legend)], el("h2", {}, "Keys"), el("dl", { class: "keys", tabindex: 0 }, rows.map(([k, text]) => [el("dt", {}, k), el("dd", {}, text)])), el("p", { class: "where" }, "Zoom into an element to open it, and zoom out to go up. Drag or scroll to move the map."));
+    dialog(full ? "Keys" : "Shortcuts and line styles", el("h2", {}, full ? "Keys" : "Shortcuts"), el("dl", { class: "keys", tabindex: 0 }, rows.map(([k, text]) => [el("dt", {}, k), el("dd", {}, text)])),
+      full ? el("p", { class: "where" }, "Zoom into an element to open it, and zoom out to go up. Drag or scroll to move the map.") : [el("h2", {}, "Lines in the side panel and the source view"), el("div", { class: "legend is-listed" }, legend)]);
   };
   if (full) $(".help-key").addEventListener("click", help);
   const toggleImpact = () => {

@@ -131,6 +131,7 @@ a.body-end:hover .label, .body-callees .is-lit .label { text-decoration: underli
 .palette .keys dt { color: var(--ink); font: 400 14px/1.5 var(--mono); }
 .palette .keys dd { color: var(--ink-2); }
 .palette > h2 { font: 400 34px/1.2 var(--display); }
+.palette > .keys + h2 { margin-top: 26px; font-size: 24px; }
 
 /* The help text, which goldmark derives from HELP.md. */
 .help { top: 7vh; width: min(860px, calc(100vw - 32px)); max-height: 86vh; padding: 0; }
