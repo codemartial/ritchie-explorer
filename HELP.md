@@ -116,7 +116,7 @@ You can pass options as a third argument, for example `{ entry: true }`:
 ## Getting help
 
 If something doesn't work, please [open an
-issue](https://github.com/codemartial/ritchie/issues) and include the output of
+issue](https://github.com/codemartial/ritchie-explorer/issues) and include the output of
 `rcatlas --version`.
 
 The explorer has the Ritchie compiler built in. If it rejects a program that your

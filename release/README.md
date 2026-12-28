@@ -40,5 +40,5 @@ a browser. To allow it, open System Settings, go to Privacy & Security, and clic
 ## Getting help
 
 If something doesn't work, please [open an
-issue](https://github.com/codemartial/ritchie/issues) and include the output of
+issue](https://github.com/codemartial/ritchie-explorer/issues) and include the output of
 `bin/rcatlas --version`.

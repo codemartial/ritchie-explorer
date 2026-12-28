@@ -1,7 +1,7 @@
 #!/bin/sh
 # Print the version of a Git checkout: the release tag of its commit, or else the date and the
-# hash of the commit, which is the form of the release tags. Other tags do not count, because the
-# compiler repository also holds the releases of the explorer.
+# hash of the commit, which is the form of the release tags. Only tags that start with a
+# digit count, because a checkout can also have tags that do not name a version.
 #
 #   release/version.sh DIR
 set -eu

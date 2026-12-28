@@ -14,10 +14,9 @@ page shows the same text.
 
 ## Download
 
-You can download the explorer for macOS, Linux, and Windows from the [releases of
-the Ritchie repository](https://github.com/codemartial/ritchie/releases). Look for
-the releases named "Ritchie Explorer". You don't need Go or the Ritchie compiler to
-run it:
+You can download the explorer for macOS, Linux, and Windows from the [releases
+page](https://github.com/codemartial/ritchie-explorer/releases). You don't need Go or
+the Ritchie compiler to run it:
 
 ```sh
 bin/rcatlas --open /path/to/programs
